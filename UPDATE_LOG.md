@@ -1,5 +1,11 @@
 # Update Logs
 
+## Snapshot 9 (to be released)
+
++ New struct `DktMap`
++ Improved assertions, that come with DEVKIT_DEBUG, with proper error messages
++ More C++ bindings for `DktMatrix` and `DktVector`
+
 ## Snapshot 8
 
 + Added new `DktIterator` interface to replace `DktIterable`. Foreach implementation is now much better.
