@@ -3,7 +3,7 @@
 
 // TODO: Add better c++ bindings to math section
 
-#define DEVKIT_DEV
+// #define DEVKIT_DEV
 #ifdef DEVKIT_DEV // For development purposes
 #define DEVKIT_IMPLEMENTATION
 //#define DEVKIT_NO_FOREACH
@@ -752,6 +752,7 @@ typedef struct DktList DktList;
 #define DktList_(T) DktList
 
 #define DKT_LIST_SIZE(T, capacity) (sizeof(DktList) + sizeof(T)*(capacity))
+#define DKT_LIST_MIN_CAPACITY 10
 
 /*
  * INVARIANTS : 
@@ -1126,6 +1127,8 @@ typedef struct {
 struct DktSet;
 typedef struct DktSet DktSet;
 #define DktSet_(T) DktSet
+
+#define DKT_SET_GROW_FACTOR 1.5f
 
 /*
  * INVARIANTS:
@@ -2332,11 +2335,12 @@ void _dkt_list_invariant (const DktList *l) {
 }
 
 DktList _dkt_list_new(DktSize typesize, DktSize capacity) {
+	DktSize list_cap = !capacity || capacity >= DKT_LIST_MIN_CAPACITY ? capacity : DKT_LIST_MIN_CAPACITY;
 	return (DktList) {
-		capacity ? (char*) calloc(capacity,typesize) : nullptr,
+		list_cap ? (char*) calloc(list_cap, typesize) : nullptr,
 		typesize,
 		0,
-		capacity,
+		list_cap,
 	};
 }
 
@@ -2344,9 +2348,10 @@ void _dkt_list_init (DktList *l, const DktSize typesize, const DktSize capacity)
 	DKT_ASSERT(l, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(!l->items && !l->length && !l->typesize && !l->capacity,
 			DKT_ERROR("Can not initialize a list that is already initialized"));
-	l->items = capacity ? (char*) calloc(capacity, typesize) : nullptr;
+
 	l->typesize = typesize;
-	l->capacity = capacity;
+	l->capacity = capacity >= DKT_LIST_MIN_CAPACITY ? capacity : DKT_LIST_MIN_CAPACITY;
+	l->items = capacity ? (char*) calloc(l->capacity, typesize) : nullptr;
 	DKT_DEBUG(_dkt_list_invariant(l));
 }
 
@@ -2513,12 +2518,10 @@ void dkt_list_expand( DktList *l, const DktSize new_capacity) {
 
 	if (new_capacity <= l->capacity) return;
 
-	char *new_items = (char*) calloc( new_capacity, l->typesize);
-	DKT_ASSERT(new_items, DKT_ERROR_NULLPTR);
-	memcpy( new_items, l->items, l->capacity * l->typesize);
-	free(l->items);
-	l->items = new_items;
-	l->capacity = new_capacity;
+	l->capacity = new_capacity >= DKT_LIST_MIN_CAPACITY ? new_capacity : DKT_LIST_MIN_CAPACITY;
+	l->items = l->items 
+		? (char*) realloc(l->items, l->capacity)
+		: (char*) calloc(l->capacity, l->typesize);
 }
 
 void dkt_list_trim( DktList *l) {
@@ -2526,17 +2529,11 @@ void dkt_list_trim( DktList *l) {
 	DKT_DEBUG(_dkt_list_invariant(l));
 
 	if (l->capacity == l->length) return;
-	
-	char *trim = nullptr;
-	if (l->length) {
-		trim = (char*) calloc(l->length, l->typesize);
-		DKT_ASSERT(trim, DKT_ERROR_NULLPTR);
-		memcpy( trim, l->items, l->length*l->typesize);
-	}
-	free(l->items);
-
-	l->items = trim;
 	l->capacity = l->length;
+	
+	if (l->length) {
+		l->items = (char*) realloc(l->items, l->length * l->typesize);
+	}
 }
 
 DktList dkt_list_release (DktList *l) {
@@ -3103,7 +3100,7 @@ void _dkt_set_grow(DktSet *set) {
 	DktSet grown_set = _dkt_set_new (set->typesize, set->hash);
 
 	grown_set.nbuckets = set->nbuckets
-		? set->nbuckets + set->nbuckets / 2
+		? set->nbuckets * DKT_SET_GROW_FACTOR
 		: DKT_SET_INIT_BUCKETS;
 
 	grown_set.items = (struct _dkt_set_bucket *) 
