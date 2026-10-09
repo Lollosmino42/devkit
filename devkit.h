@@ -660,7 +660,7 @@ const DktView dkt_arr_view_const (const DktArray *);
 
 /* Concatenates 'array' and 'other' and copies the buffer into 'dest'.
  * NOTE: arrays must be of same type */
-DktArray dkt_arr_concat  (const DktArray, const DktViewType *);
+DktArray dkt_arr_concat  (const DktArray *, const DktViewType *);
 DktArray dkt_arr_release (DktArray *);
 /* Deallocates item buffer of 'array' if allocated on heap using the standard library,
  * sets all array values to 0 */
@@ -682,10 +682,10 @@ struct DktArray : DktView {
 
 
 	inline auto release() -> DktArray                          { return dkt_arr_release(this); }
-	inline auto copy() const                                   { return dkt_arr_copy(*this); }
-	inline auto concat (const DktView &v) const                { return dkt_arr_concat(*this, &v); }
-	inline auto view()                                         { return dkt_arr_view (*this); }
-	inline auto view() const                                   { return dkt_arr_view_const (*this); }
+	inline auto copy() const                                   { return dkt_arr_copy(this); }
+	inline auto concat (const DktView &v) const                { return dkt_arr_concat(this, &v); }
+	inline auto view()                                         { return dkt_arr_view (this); }
+	inline auto view() const                                   { return dkt_arr_view_const (this); }
 	inline auto free() const                                   { dkt_arr_free(this); }
 };
 #endif
@@ -792,6 +792,7 @@ void dkt_list_pop	   (void *dest, DktList *l);
 void dkt_list_nremove	(void *__restrict dest, DktList *l, const DktSize n, const DktSize *__restrict indices);
 /* Add the items of 'src' to 'dest'. Lists must have same item type.
  * If concatenation is successful, returns true */
+void dkt_list_clear   (DktList *l);
 void dkt_list_concat  (DktList *__restrict dest, const DktViewType *__restrict src);
 /* Allocate more space for 'list' to increase its capacity to 'new_capacity' */
 void dkt_list_expand  (DktList *l, const DktSize new_capacity);
@@ -827,6 +828,7 @@ struct DktList : DktView {
 	inline void nadd    (DktSize n, const ItemType values[])                      { dkt_list_nadd(this, n, values); }
 	inline void remove  (void *dest, DktSize index)                               { dkt_list_remove(dest, this, index); }
 	inline void nremove (void *dest, const DktSize n, const DktSize indices[]...) { dkt_list_nremove(dest, this, n, indices); }
+	inline void clear   ()                                                        { dkt_list_clear(this); }
 	inline void pop     (void *dest)                                              { dkt_list_pop(dest, this); }
 	inline void concat  (const DktView view)                                      { dkt_list_concat(this, &view); }
 	inline void expand  (const DktSize new_capacity)                              { dkt_list_expand(this, new_capacity); }
@@ -1146,14 +1148,14 @@ size_t DKT_DEFAULT_HASH(const void *ptr, const size_t size);
 DktSet _dkt_set_new     (DktSize typesize, DktHash hash);
 #define dkt_set_init(set, type, hash) _dkt_set_init((set), (type), (hash))
 void   _dkt_set_init    (DktSet *, DktSize typesize, DktHash hash);
-bool   dkt_set_add      (DktSet *__restrict , const void *__restrict value);
-bool   dkt_set_remove   (DktSet *, const void *value);
-bool   dkt_set_contains (DktSet *__restrict, const void *__restrict value);
+bool    dkt_set_add      (DktSet *__restrict , const void *__restrict value);
+bool    dkt_set_remove   (DktSet *, const void *value);
+bool    dkt_set_contains (DktSet *__restrict, const void *__restrict value);
 DktSize dkt_set_size    (const DktSet *);
 DktSet  dkt_set_copy    (const DktSet *);
-void   dkt_set_clear    (DktSet *);
-void   dkt_set_free     (const DktSet *);
-DktSet dkt_set_release  (const DktSet *);
+void    dkt_set_clear    (DktSet *);
+void    dkt_set_free     (const DktSet *);
+DktSet  dkt_set_release  (const DktSet *);
 
 #ifdef DEVKIT_SET_IMPLEMENTATION
 void   _dkt_set_grow    (DktSet *set);
@@ -1193,6 +1195,7 @@ struct DktSet {
 	inline auto copy () const                           { return dkt_set_copy(this); }
 	inline auto size () const                           { return dkt_set_size(this); }
 	inline void free () const                           { dkt_set_free(this); }
+	inline void clear ()                                { dkt_set_clear(this); }
 
 	inline DktSetIterator iterator() const              { return _dkt_set_iterator(this); }
 
@@ -1253,6 +1256,7 @@ constexpr auto set_release  = dkt_set_release;
 	
 struct DktMap;
 typedef struct DktMap DktMap;
+#define DktMap_(Kt, Vt) DktMap
 
 /*
  * INVARIANTS:
@@ -1278,7 +1282,7 @@ bool    dkt_map_remove   (DktMap *map, const void *key);
 bool    dkt_map_contains (const DktMap *map, const void *key);
 // Change the value of a key (return true), or add it if not present (return false)
 bool    dkt_map_set      (DktMap *map, const void *key, const void *value);
-const void * dkt_map_get (const DktMap *map, const void *key);
+void *  dkt_map_get      (const DktMap *map, const void *key);
 void    dkt_map_clear    (DktMap *map);
 void    dkt_map_free     (const DktMap *map);
 DktSize dkt_map_size     (const DktMap *map);
@@ -1324,9 +1328,9 @@ struct DktMap {
 	inline auto free () const                         { dkt_map_free(this); }
 	inline auto size () const                         { return dkt_map_size (this); }
 
-	template <typename kt, typename vt>
-	inline auto get (const kt &key) const 
-		-> std::optional<const vt&>                    { auto v = (const vt*)dkt_map_get(this, &key); return (v) ? *v : ({}); }
+	template <typename vt, typename kt>
+	inline auto get (const kt &key) 
+		-> vt *                    { return (vt*)dkt_map_get(this, &key); }
 
 	inline auto iterator () const                     { return _dkt_map_iterator(this); }
 
@@ -2492,6 +2496,10 @@ void dkt_list_nremove(
 	}
 }
 
+void dkt_list_clear(DktList *l) {
+	l->length = 0;
+}
+
 void dkt_list_concat( DktList *__restrict l, const DktViewType *__restrict v) {
 	DKT_ASSERT(l, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_list_invariant(l));
@@ -2649,21 +2657,21 @@ void _dkt_arr_init( DktArray *a, const DktSize typesize, const DktSize length) {
 }
 
 
-DktArray dkt_arr_concat (const DktArray a, const DktViewType *_b) {
+DktArray dkt_arr_concat (const DktArray *a, const DktViewType *_b) {
 	const DktView *b = (DktView *) _b;
 	DKT_ASSERT(b, DKT_ERROR_NULLPTR);
-	DKT_DEBUG(_dkt_view_invariant(&a));
+	DKT_DEBUG(_dkt_view_invariant(a));
 	DKT_DEBUG(_dkt_view_invariant(b));
-	DKT_ASSERT(a.typesize == b->typesize, 
-			DKT_ERROR_COLLECTION_DIFF_TYPES(a.typesize, b->typesize));
+	DKT_ASSERT(a->typesize == b->typesize, 
+			DKT_ERROR_COLLECTION_DIFF_TYPES(a->typesize, b->typesize));
 
-	DktSize newlen = a.length + b->length;
+	DktSize newlen = a->length + b->length;
 
-	char *concat = (char*) calloc( newlen, a.typesize);
-	memcpy( concat, a.items, a.length*a.typesize);
-	memcpy( concat + a.length*a.typesize, b->items, b->length*a.typesize);
+	char *concat = (char*) calloc( newlen, a->typesize);
+	memcpy( concat, a->items, a->length*a->typesize);
+	memcpy( concat + a->length*a->typesize, b->items, b->length*a->typesize);
 
-	return (DktArray) { concat, a.typesize, newlen };
+	return (DktArray) { concat, a->typesize, newlen };
 }
 
 DktArray dkt_arr_release (DktArray *a) {
@@ -3493,7 +3501,7 @@ bool dkt_map_set (DktMap *map, const void *key, const void *value) {
 	return false;
 }
 
-const void * dkt_map_get (const DktMap *map, const void *key) {
+void * dkt_map_get (const DktMap *map, const void *key) {
 	DKT_ASSERT(map, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(key, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_map_invariant(map));
