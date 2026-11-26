@@ -744,7 +744,6 @@ constexpr auto arr_view_const  = dkt_arr_view_const;
 
 /* TODO:
  * C++ extensions
- * Strip prefix
  */
 
 // NOTE: DktList could be a subtype of DktStack,
@@ -767,7 +766,6 @@ typedef DktStack DktStackType;
  */
 void _dkt_stack_invariant (const DktStackType *);
 
-// TODO:
 #define dkt_stack_empty(T) dkt_stack_new(T, 0)
 #define dkt_stack_new(T, capacity) _dkt_stack_new(sizeof(T), (capacity))
 DktStack _dkt_stack_new (const DktSize typesize, const DktSize capacity);
@@ -791,10 +789,24 @@ struct DktStack {
 	DKT_STACK_TEMPLATE;
 };
 #else
-// TODO: C++ bindings
 struct DktStack : DktView {
 	DktSize capacity;
-}
+
+	DktStack () = default;
+	DktStack (char *items, DktSize typesize, DktSize length, DktSize capacity);
+	explicit DktStack (const DktStack &);
+
+	inline auto release() {return dkt_stack_release(this);}
+
+	inline auto init (const DktSize typesize, const DktSize capacity) {dkt_stack_init(this, typesize, capacity);}
+	template <typename T>
+	inline auto push (const T& value) {dkt_stack_push(this, &value);}
+	inline auto reserve (DktSize n) {dkt_stack_reserve(this, n);}
+	inline auto pop (void* dest) {dkt_stack_pop(this, dest);}
+	inline auto top () const {return dkt_stack_top(this);}
+	inline auto trim () {dkt_stack_trim(this);}
+	inline auto free () {dkt_stack_free(this);}
+};
 #endif
 
 #ifdef DEVKIT_STRIP_PREFIXES
@@ -894,12 +906,14 @@ typedef struct DktList {
 	DKT_LIST_TEMPLATE;
 } DktList;
 #else
-struct DktList : DktView {
+
+// TODO: Rewrite 'nadd' and 'add' to match stack functions
+struct DktList : DktStack {
 	DktSize capacity;
 
 	inline DktList release() const { return dkt_list_release((DktList*) this); }
 
-	DktList ();
+	DktList () = default;
 	DktList (char *items, size_t typesize, DktSize length, DktSize capacity);
 	explicit DktList (const DktView &);
 
@@ -1938,10 +1952,7 @@ DktViewIterator _dkt_view_iterator( const DktViewType *view) {
 DktView::DktView (char *items, DktSize typesize, DktSize length) :
 	items (items),
 	typesize (typesize),
-	length (length) 
-{
-	DKT_DEBUG(_dkt_view_invariant(this));
-}
+	length (length) {}
 
 auto DktView::operator = (const DktView &v) -> DktView& {
 	*this = v;
@@ -2399,6 +2410,22 @@ void dkt_str_free(const DktString *sb) {
 #ifndef DEVKIT_STACK_IMPEMENTATION
 
 #ifdef __cplusplus // C++ extension
+
+DktStack::DktStack (char *items, DktSize typesize, DktSize length, DktSize capacity) :
+	DktView (items, typesize, length),
+	capacity (capacity) { }
+
+DktStack::DktStack (const DktStack &s) :
+	DktView (
+		s.items ? (char*) calloc (s.capacity, s.typesize) : nullptr,
+		s.typesize,
+		s.length
+	),
+	capacity (s.capacity)
+{
+	std::memcpy (this->items, s.items, s.length * s.typesize);
+}
+
 #endif // C++ extension
 
 void _dkt_stack_invariant (const DktStackType *_s) {
@@ -2417,7 +2444,7 @@ void _dkt_stack_invariant (const DktStackType *_s) {
 
 DktStack _dkt_stack_new (const DktSize typesize, const DktSize capacity) {
 	return (DktStack) {
-		capacity ? calloc(capacity, typesize) : nullptr,
+		capacity ? (char*) calloc(capacity, typesize) : nullptr,
 		typesize,
 		0,
 		capacity,
@@ -2426,7 +2453,7 @@ DktStack _dkt_stack_new (const DktSize typesize, const DktSize capacity) {
 
 void dkt_stack_init (DktStackType *_s, const DktSize typesize, const DktSize capacity) {
 	DktStack *s = (DktStack*)_s;
-	s->items = capacity ? calloc(capacity, typesize) : nullptr;
+	s->items = capacity ? (char*) calloc(capacity, typesize) : nullptr;
 	s->typesize = typesize;
 	s->length = 0;
 	s->capacity = capacity;
@@ -2443,9 +2470,9 @@ void dkt_stack_reserve (DktStackType *_s, DktSize n) {
 			n *= 2;
 		} while (s->capacity > n);
 
-		s->items = s->items 
+		s->items = (char*) (s->items 
 			? realloc (s->items, n * s->typesize)
-			: calloc (n, s->typesize);
+			: calloc (n, s->typesize));
 	}
 }
 
@@ -2499,11 +2526,14 @@ DktStack dkt_stack_release (DktStack *s) {
 	DKT_ASSERT(s, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_stack_invariant(s));
 
-	DktStack c = *s;
+	char *items = s->items;
+	DktSize typesize = s->typesize,
+			  length = s->length,
+			  capacity = s->capacity;
 
 	if (s->items) free(s->items);
-	memset (s, 0, sizeof(*s));
-	return c;
+	memset ((void*) s, 0, sizeof(*s));
+	return (DktStack) { items, typesize, length, capacity };
 }
 
 #endif // STACK IMPLEMENTATION
@@ -2514,26 +2544,18 @@ DktStack dkt_stack_release (DktStack *s) {
 
 #ifdef __cplusplus // C++ extension
 
-DktList::DktList () :
-	DktView (nullptr, 0, 0),
-	capacity (0) {}
 
 DktList::DktList (char *items, size_t typesize, DktSize length, DktSize capacity) :
-	DktView (items, typesize, length),
-	capacity (capacity) 
-{
-	DKT_DEBUG(_dkt_list_invariant(this));
-}
+	DktStack (items, typesize, length, capacity) { }
 
 DktList::DktList (const DktView &v) :
-	DktView (
+	DktStack (
 		v.length ? (char*) calloc(v.length, v.typesize) : nullptr,
 		v.typesize,
+		v.length,
 		v.length
-	),
-	capacity (v.length)
+	)
 {
-	DKT_DEBUG(_dkt_list_invariant(this));
 	if (items) memcpy (items, v.items, v.length * v.typesize);
 }
 
@@ -2812,7 +2834,7 @@ DktView dkt_arr_view (DktArray *a) {
 }
 
 const DktView dkt_arr_view_const (const DktArray *a) {
-	DKT_DEBUG(_dkt_view_invariant(&a));
+	DKT_DEBUG(_dkt_view_invariant(a));
 	return (DktView) { a->items, a->typesize, a->length };
 }
 
@@ -3603,10 +3625,12 @@ DktMap dkt_map_copy (const DktMap *map) {
 
 void _dkt_map_grow (DktMap *map) {
 	DktMap grown_map = {
-		.hash = map->hash,
-		.key_typesize = map->key_typesize,
-		.value_typesize = map->value_typesize,
-		.typesize = map->typesize,
+		nullptr,
+		map->hash,
+		0,
+		map->typesize,
+		map->key_typesize,
+		map->value_typesize,
 	};
 
 	grown_map.nbuckets = map->nbuckets
@@ -3636,7 +3660,6 @@ void _dkt_map_grow (DktMap *map) {
 
 	if (map->nbuckets) free(map->items);
 	*map = grown_map;
-	printf("Growing to %u buckets\n", grown_map.nbuckets);
 }
 
 bool dkt_map_add (DktMap *map, const void *key, const void *value) {
