@@ -777,6 +777,7 @@ void   dkt_stack_pop  (DktStackType *, void *dest);
 void * dkt_stack_top  (const DktStackType *);
 void   dkt_stack_trim (DktStackType *);
 void   dkt_stack_free (DktStackType *);
+DktView dkt_stack_view (DktStack *);
 
 DktStack dkt_stack_release (DktStack *);
 
@@ -2520,6 +2521,14 @@ void dkt_stack_free (DktStackType *_s) {
 	DktStack *s = (DktStack*)_s;
 
 	if (s->items) free(s->items);
+}
+
+DktView dkt_stack_view (DktStack *s) {
+	return (DktView) {
+		s->items,
+		s->typesize,
+		s->length
+	};
 }
 
 DktStack dkt_stack_release (DktStack *s) {
