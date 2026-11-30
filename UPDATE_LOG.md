@@ -1,7 +1,9 @@
 # Update Logs
 
-## Snapshot 9 (to be released)
+## Snapshot 9
 
++ `devkit.h` now detects your C/C++ standard and tells you if it is supported or not
++ New struct `DktStack`
 + New struct `DktMap`
 + Improved assertions, that come with DEVKIT_DEBUG, with proper error messages
 + More C++ bindings for `DktMatrix` and `DktVector`
@@ -10,7 +12,7 @@
 
 + Added new `DktIterator` interface to replace `DktIterable`. Foreach implementation is now much better.
 + Added `release` functions to structs to release ownership of memory when copying the struct.
-+ `devkit.h` has now C++ compatibility.
++ `devkit.h` has now intentional C++ compatibility.
 + `DktVector`, `DktMath` and `DktString` conversion to `DktView` is removed (with functions) as it is unreasonable.
 + Improved `DktString` compatibility with C-strings. Replaced `DktStringBuffer` with `DktString`.
 + New struct `DktSet`
