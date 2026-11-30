@@ -1,18 +1,6 @@
 #ifndef _DEVKIT_H // _DEVKIT_H
 #define _DEVKIT_H
 
-#define DEVKIT_DEV
-#ifdef DEVKIT_DEV // For development purposes
-#define DEVKIT_IMPLEMENTATION
-//#define DEVKIT_NO_FOREACH
-#define DEVKIT_STRIP_PREFIXES
-#define DEVKIT_DEBUG
-#define DEVKIT_MATH
-#define DEVKIT_MATH_IMPLEMENTATION
-//#define DEVKIT_INTERFACING
-
-#endif
-
 /* 
  * ##########
  * # DEVKIT #
@@ -22,6 +10,7 @@
  * Devkit optional flags:
  *
  * DEVKIT_DEBUG to enable additional safety checks (assertions) in functions
+ * DEVKIT_COMPAT to enable 
  * DEVKIT_STRIP_PREFIXES to strip 'devkit' prefix from functions and structs
  * DEVKIT_MATH to include math declarations and functions
  * DEVKIT_NO_FOREACH to disable 'enhanced for' implementation
@@ -47,7 +36,6 @@
  * DEVKIT_MATH_IMPLEMENTATION (defines DEVKIT_MATH automatically)
  *
  */
-
 
 #ifdef DEVKIT_ENABLE_EXTRA_ITERABLES
 
@@ -86,6 +74,49 @@
  * Anything below here should not be touched
  */
 
+#endif
+
+#undef _DEVKIT_UNSUPPORTED
+#if (defined(__cplusplus) && __cplusplus < 201100L) \
+	|| (!defined(__cplusplus) && defined(__STDC_VERSION__) && __STDC_VERSION__ < 199900L)
+#define _DEVKIT_UNSUPPORTED
+#endif
+
+#undef _DEVKIT_NEEDS_COMPAT
+#if !defined(__cplusplus) && defined(__STDC__) && __STDC_VERSION__ < 202311
+#define _DEVKIT_NEEDS_COMPAT
+#endif
+
+#ifdef _DEVKIT_UNSUPPORTED
+
+#if defined(__cplusplus) && __cplusplus < 201100L
+#error "Devkit does not support C++ standars older than C++11"
+#else
+#endif
+
+#else
+
+#if defined(_DEVKIT_NEEDS_COMPAT) && !defined(DEVKIT_COMPAT)
+#error "Devkit default C standard is C23. If you want to use it for older standars, enable DEVKIT_COMPAT"
+#else
+
+#ifdef DEVKIT_COMPAT
+#define _DEVKIT_COMPAT
+#endif
+
+// # Dev mode
+// #define DEVKIT_DEV
+#ifdef DEVKIT_DEV // For development purposes
+#define DEVKIT_IMPLEMENTATION
+//#define DEVKIT_NO_FOREACH
+#define DEVKIT_STRIP_PREFIXES
+#define DEVKIT_DEBUG
+#define DEVKIT_MATH
+#define DEVKIT_MATH_IMPLEMENTATION
+//#define DEVKIT_INTERFACING
+
+
+
 #define _DEVKIT_COMMA ,
 #else
 #define _DEVKIT_EXTRA_ITERABLES
@@ -95,9 +126,6 @@
 #define _DEVKIT_ITERABLES					\
 	_DEVKIT_EXTRA_ITERABLES	_DEVKIT_COMMA
 
-#if !defined(__cplusplus) && defined(__STDC__) && __STDC_VERSION__ < 202311
-#define _DEVKIT_COMPAT
-#endif
 
 #ifdef _DEVKIT_COMPAT
 #define nullptr NULL
@@ -310,8 +338,6 @@ typedef void * DktIteratorType;
 	DktSize length
 
 
-typedef unsigned int DktSize;
-
 typedef struct DktViewIterator {
 	DKT_ITERATOR_TEMPLATE;
 	DktSize typesize;
@@ -372,10 +398,10 @@ struct DktView {
 	DktView (const DktView &) = default;
 	auto operator = (const DktView &) -> DktView &;
 
-	inline auto view(DktSize start, DktSize end)             { return dkt_view_of(this, start, end); }
-	inline auto view_all()                                   { return dkt_view_all(this); }
-	inline auto view(DktSize start, DktSize end) const       { return dkt_view_of_const(this, start, end); }
-	inline auto view_all() const                             { return dkt_view_all_const(this); }
+	inline DktView view(DktSize start, DktSize end)             { return dkt_view_of(this, start, end); }
+	inline DktView view_all()                                   { return dkt_view_all(this); }
+	inline DktView view(DktSize start, DktSize end) const       { return dkt_view_of_const(this, start, end); }
+	inline DktView view_all() const                             { return dkt_view_all_const(this); }
 
 	template <typename ItemType>
 	inline const ItemType & at(DktSize i) const                     { return ((ItemType*)this->items) [i]; }
@@ -530,19 +556,19 @@ struct DktStringView {
 	auto operator [] (const DktSize) -> char &;
 	auto operator [] (const DktSize) const -> const char &;
 
-	inline auto view (
-			const DktSize start, const DktSize end
-	)                                                            { return dkt_str_view(this, start, end); }
-	inline const auto view (
-			const DktSize start, const DktSize end
-	) const                                                      { return dkt_str_view(this, start, end); }
-	inline auto view_all ()                                      { return dkt_str_view_all(this); }
-	inline const auto view_all () const                          { return dkt_str_view_all(this); }
-	inline auto cmp (const DktStringView &other) const           { return dkt_str_cmp(this, &other); }
-	inline auto at (const DktSize i) -> char &                   { return *dkt_str_at(this, i); }
-	inline auto at (const DktSize i) const -> const char &       { return *dkt_str_at_const(this, i); }
+	inline DktStringView 
+		view (DktSize start, DktSize end)                { return dkt_str_view(this, start, end); } 
+	inline DktStringView 
+		view_all ()                                      { return dkt_str_view_all(this); }
+	inline const DktStringView 
+		view (DktSize start, DktSize end) const          { return dkt_str_view(this, start, end); }
+	inline const DktStringView 
+		view_all () const                                   { return dkt_str_view_all(this); }
+	inline int cmp (const DktStringView &other) const      { return dkt_str_cmp(this, &other); }
+	inline char & at (const DktSize i)                     { return *dkt_str_at(this, i); }
+	inline const char & at (const DktSize i) const         { return *dkt_str_at_const(this, i); }
 
-	inline auto iterator() const { return _dkt_str_iterator((DktStringView *)this); }
+	inline DktIterator iterator() const { return _dkt_str_iterator((DktStringView *)this); }
 
 #endif
 };
@@ -559,16 +585,17 @@ struct DktString : DktStringView {
 	DktString (const char *text);
 	explicit DktString (const DktStringView &);
 
-	inline auto copy() const                   { return dkt_str_copy(this); }
-	inline auto free() const                   { dkt_str_free(this); }
-	inline auto release()                      { return dkt_str_release(this); }
+	inline DktString release()                      { return dkt_str_release(this); }
+	inline DktString copy() const                   { return dkt_str_copy(this); }
+
+	inline void free() const                   { dkt_str_free(this); }
 	inline void clear()                        { dkt_str_clear(this); }
-	inline auto cstr() const -> const char *   { return this->items; }
+	inline const char * cstr() const           { return this->items; }
 
-	inline void append (DktStringView &v)   { dkt_str_append(this, &v); }
-	inline void cappend(const char *cstr)   { dkt_str_cappend(this, cstr); }
+	inline void append  (DktStringView &v)   { dkt_str_append(this, &v); }
+	inline void cappend (const char *cstr)   { dkt_str_cappend(this, cstr); }
 
-	inline void reverse()                   { dkt_str_reverse(this); };
+	inline void reverse ()                   { dkt_str_reverse(this); };
 
 #endif
 };
@@ -675,9 +702,9 @@ void     dkt_arr_free    (const DktArray *);
 #define DKT_ARRAY_TEMPLATE DKT_VIEW_TEMPLATE
 
 #ifndef __cplusplus
-typedef struct DktArray {
+struct DktArray {
 	DKT_ARRAY_TEMPLATE;
-} DktArray;
+};
 #else
 struct DktArray : DktView {
 
@@ -686,11 +713,11 @@ struct DktArray : DktView {
 	explicit DktArray (const DktView &v);
 
 	inline auto release() -> DktArray                          { return dkt_arr_release(this); }
-	inline auto copy() const                                   { return dkt_arr_copy(this); }
-	inline auto concat (const DktView &v) const                { return dkt_arr_concat(this, &v); }
-	inline auto view()                                         { return dkt_arr_view (this); }
-	inline auto view() const                                   { return dkt_arr_view_const (this); }
-	inline auto free() const                                   { dkt_arr_free(this); }
+	inline DktArray copy() const                                   { return dkt_arr_copy(this); }
+	inline DktArray concat (const DktView &v) const                { return dkt_arr_concat(this, &v); }
+	inline DktView view()                                         { return dkt_arr_view (this); }
+	inline DktView view() const                                   { return dkt_arr_view_const (this); }
+	inline void free() const                                   { dkt_arr_free(this); }
 };
 #endif
 
@@ -796,9 +823,9 @@ struct DktStack : DktView {
     DktStack (const DktStack &) = default;
 	explicit DktStack (const DktView &);
 
-	inline auto release()                                             {return dkt_stack_release(this);}
+	inline DktStack release()                                             {return dkt_stack_release(this);}
 	inline void init (const DktSize typesize, const DktSize capacity) {dkt_stack_init(this, typesize, capacity);}
-    inline auto copy ()                                               {dkt_stack_copy(this);}
+   inline DktStack copy ()                                               {return dkt_stack_copy(this);}
 
 	template <typename T>
 	inline void push (const T& value)                               {dkt_stack_push(this, &value);}
@@ -845,6 +872,9 @@ struct DktStack : DktView {
 #ifdef DEVKIT_LIST_IMPLEMENTATION
 #ifndef DEVKIT_VIEW_IMPLEMENTATION
 #define DEVKIT_VIEW_IMPLEMENTATION
+#endif
+#ifndef DEVKIT_STACK_IMPLEMENTATION
+#define DEVKIT_STACK_IMPLEMENTATION
 #endif
 #endif
 
@@ -905,9 +935,9 @@ DktList dkt_list_release (DktList *l);
 	DKT_STACK_TEMPLATE
 
 #ifndef __cplusplus
-typedef struct DktList {
+struct DktList {
 	DKT_LIST_TEMPLATE;
-} DktList;
+};
 #else
 
 struct DktList : DktStack {
@@ -1010,7 +1040,7 @@ DktViewIterator _dkt_iterator (void* a, DktSize length, DktSize typesize);
 
 #ifdef __cplusplus
 template <typename T>
-inline auto dkt_iterator(T *a, DktSize length) { return _dkt_iterator(a, length, sizeof(*a)); }
+inline DktIterator dkt_iterator(T *a, DktSize length) { return _dkt_iterator(a, length, sizeof(*a)); }
 #else
 #define dkt_iterator( arr, length) _dkt_iterator( (arr), (length), (DktSize) sizeof(*(arr)))
 #endif
@@ -1032,12 +1062,12 @@ void	_dkt_free_all	(void **ptrs);
 
 #ifdef __cplusplus
 template <typename T>
-inline auto dkt_as_view (T *a, DktSize length) { return _dkt_as_view(a, length, sizeof(*a)); }
-inline auto dkt_linspace (double start, double end, size_t steps) { return (double*)_dkt_linspace(start, end, steps, false); }
-inline auto dkt_flinspace (double start, double end, size_t steps) { return (float*)_dkt_linspace(start, end, steps, true); }
-inline auto dkt_range (long start, long end) { return (int*)_dkt_range(start, end, false); }
-inline auto dkt_lrange (long start, long end) { return (long*)_dkt_range(start, end, true); }
-inline auto dkt_free_all(void *ptrs[]...) { _dkt_free_all(ptrs); }
+inline DktView  dkt_as_view (T *a, DktSize length) { return _dkt_as_view(a, length, sizeof(*a)); }
+inline double * dkt_linspace (double start, double end, size_t steps) { return (double*)_dkt_linspace(start, end, steps, false); }
+inline float *  dkt_flinspace (double start, double end, size_t steps) { return (float*)_dkt_linspace(start, end, steps, true); }
+inline int *    dkt_range (long start, long end) { return (int*)_dkt_range(start, end, false); }
+inline long *   dkt_lrange (long start, long end) { return (long*)_dkt_range(start, end, true); }
+inline void     dkt_free_all(void *ptrs[]...) { _dkt_free_all(ptrs); }
 
 #else
 #define dkt_as_view( arr, length)         _dkt_as_view( (arr), (length), sizeof(*(arr)))
@@ -1055,7 +1085,7 @@ inline auto dkt_free_all(void *ptrs[]...) { _dkt_free_all(ptrs); }
 
 #ifndef DEVKIT_NO_FOREACH
 #ifdef __cplusplus
-template <typename T> constexpr auto iterator = dkt_iterator<T>;
+template <typename T> inline DktIterator iterator (T *a, DktSize length) {return dkt_iterator<T>;}
 #else
 #define iterator dkt_iterator
 #endif
@@ -1170,9 +1200,9 @@ struct DktHeap {
 	inline void pop_front (void *dest = nullptr)      { dkt_heap_pop_front(this, dest); }
 	inline void clear()                               { dkt_heap_clear(this); }
 	inline void trim()                                { dkt_heap_trim(this); }
-	inline auto free() const                          { dkt_heap_free(this); }
+	inline void free() const                          { dkt_heap_free(this); }
 
-	inline auto iterator()                            { return _dkt_heap_iterator(this); }
+	inline DktHeapIterator iterator()                            { return _dkt_heap_iterator(this); }
 
 #endif
 };
@@ -1288,7 +1318,9 @@ struct DktSet {
 
 	template <typename ItemType>
 	inline void init (DktHash hash = DKT_DEFAULT_HASH)  { dkt_set_init(this, sizeof(ItemType), hash); }
+
 	inline DktSet release() const                       { return dkt_set_release(this); }
+	inline DktSet copy () const                           { return dkt_set_copy(this); }
 
 	template <typename ItemType>
 	inline bool add (const ItemType &value)             { return dkt_set_add(this, &value); }
@@ -1296,10 +1328,9 @@ struct DktSet {
 	inline bool remove (const ItemType &value)          { return dkt_set_remove(this, &value); }
 	template <typename ItemType>
 	inline bool contains (const ItemType &value) const  { return dkt_set_contains(this, &value); }
-	inline auto copy () const                           { return dkt_set_copy(this); }
-	inline auto size () const                           { return dkt_set_size(this); }
 	inline void free () const                           { dkt_set_free(this); }
 	inline void clear ()                                { dkt_set_clear(this); }
+	inline DktSize size () const                           { return dkt_set_size(this); }
 
 	inline DktSetIterator iterator() const              { return _dkt_set_iterator(this); }
 
@@ -1416,28 +1447,27 @@ struct DktMap {
 		DktSize value_typesize
 	);
 
-	inline auto release() const                       { return dkt_map_release(this); }
+	inline DktMap release() const                       { return dkt_map_release(this); }
+	inline DktMap copy () const                         { return dkt_map_copy(this); }
 
 	template <typename kt, typename vt>
-	inline auto init (DktHash hash = nullptr)         { return _dkt_map_init(this, sizeof(kt), sizeof(vt), hash); }
+	inline void init (DktHash hash = nullptr)         { return _dkt_map_init(this, sizeof(kt), sizeof(vt), hash); }
 	template <typename kt, typename vt>
-	inline auto add (const kt &key, const vt &value)  { return dkt_map_add(this, &key, &value); }
+	inline bool add (const kt &key, const vt &value)  { return dkt_map_add(this, &key, &value); }
 	template <typename kt, typename vt>
-	inline auto set (const kt &key, const vt &value)  { return dkt_map_set(this, &key, &value); }
+	inline bool set (const kt &key, const vt &value)  { return dkt_map_set(this, &key, &value); }
 	template <typename kt>
-	inline auto remove (const kt &key)                { return dkt_map_remove(this, &key); }
+	inline bool remove (const kt &key)                { return dkt_map_remove(this, &key); }
 	template <typename kt>
-	inline auto contains (const kt &key) const        { return dkt_map_contains(this, &key); }
-	inline auto copy () const                         { return dkt_map_copy(this); }
-	inline auto clear ()                              { dkt_map_clear(this); }
-	inline auto free () const                         { dkt_map_free(this); }
-	inline auto size () const                         { return dkt_map_size (this); }
+	inline bool contains (const kt &key) const        { return dkt_map_contains(this, &key); }
+	inline void clear ()                              { dkt_map_clear(this); }
+	inline void free () const                         { dkt_map_free(this); }
+	inline DktSize size () const                         { return dkt_map_size (this); }
 
 	template <typename vt, typename kt>
-	inline auto get (const kt &key) 
-		-> vt *                    { return (vt*)dkt_map_get(this, &key); }
+	inline const vt * get (const kt &key) { return (vt*)dkt_map_get(this, &key); }
 
-	inline auto iterator () const                     { return _dkt_map_iterator(this); }
+	inline DktSetIterator iterator () const                     { return _dkt_map_iterator(this); }
 
 #endif
 
@@ -1684,11 +1714,11 @@ struct DktVector {
 };
 
 #ifndef __cplusplus
-typedef struct DktMatrix {
+struct DktMatrix {
 	DktFloat *items;
 	DktSize length;
 	DktSize rows, columns;
-} DktMatrix;
+};
 #else
 typedef struct DktMatrix : DktVector {
 	DktSize rows, columns;
@@ -1708,8 +1738,10 @@ typedef struct DktMatrix : DktVector {
 
 	inline auto transpose() -> DktMatrix &           { dkt_mat_transpose(this); return *this; }
 
-	auto operator [] (const DktSize) = delete;
-	auto operator [] (const DktSize row, const DktSize col) -> DktFloat &;
+	DktMatrix & operator [] (const DktSize) = delete;
+#if __cplusplus > 202300L
+	DktFloat & operator [] (const DktSize row, const DktSize col);
+#endif
 
 	auto operator += (const DktMatrix &v)     -> DktMatrix &;
 	auto operator *= (const DktFloat &scalar) -> DktMatrix &;
@@ -2408,7 +2440,7 @@ void dkt_str_free(const DktString *sb) {
 
 /* STACK IMPLEMENTATION */
 
-#ifndef DEVKIT_STACK_IMPEMENTATION
+#ifdef DEVKIT_STACK_IMPLEMENTATION
 
 #ifdef __cplusplus // C++ extension
 
@@ -3945,10 +3977,12 @@ DktMatrix::DktMatrix(DktSize rows, DktSize cols) :
 	items = (DktFloat*) calloc(this->length, sizeof(DktFloat));
 }
 
+#if __cplusplus > 202300L
 auto DktMatrix::operator [] (const DktSize r, const DktSize c) -> DktFloat &
 {
 	return this->items[c + r*this->columns];
 }
+#endif
 auto DktMatrix::operator += (const DktMatrix &v) -> DktMatrix &
 {
 	sum(v);
@@ -4044,8 +4078,8 @@ void dkt_vec3_scale( DktVec3 *v, DktFloat scale) {
 bool dkt_vec3_equals (const DktVec3 a, const DktVec3 b) {
 	return a.x == b.x && a.y == b.y && a.z == b.z;
 }
-DktFloat dkt_vec3_mod( DktVec3 v) {
-	return rootn( pow(v.x,3) + pow(v.y,3) + pow(v.z,3), 3);
+DktFloat dkt_vec3_mod(DktVec3 v) {
+	return cbrt( pow(v.x,3) + pow(v.y,3) + pow(v.z,3));
 }
 DktVector dkt_vec3_asvec( DktVec3 v) {
 	return (DktVector) { (DktFloat*) &v, 3 };
@@ -4371,4 +4405,6 @@ DktVec3 	dkt_vec_tovec3(const DktVector *v) {
 #undef nullptr
 #endif
 
+#endif // _DEVKIT_NEEDS_COMPAT
+#endif // _DEVKIT_UNSUPPORTED
 #endif // _DEVKIT_H
