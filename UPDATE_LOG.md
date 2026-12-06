@@ -7,6 +7,7 @@
 + New struct `DktMap`
 + Improved assertions, that come with DEVKIT_DEBUG, with proper error messages
 + More C++ bindings for `DktMatrix` and `DktVector`
++ Removed `DEVKIT_STATIC` because it didn't work and caused issues at compilation
 
 ## Snapshot 8
 
@@ -16,7 +17,6 @@
 + `DktVector`, `DktMath` and `DktString` conversion to `DktView` is removed (with functions) as it is unreasonable.
 + Improved `DktString` compatibility with C-strings. Replaced `DktStringBuffer` with `DktString`.
 + New struct `DktSet`
-+ Removed `DEVKIT_STATIC` because it didn't work and caused issues at compilation
 
 ## Snapshot 7
 
