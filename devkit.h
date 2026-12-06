@@ -111,7 +111,6 @@
 //#define DEVKIT_NO_FOREACH
 #define DEVKIT_STRIP_PREFIXES
 #define DEVKIT_DEBUG
-#define DEVKIT_MATH
 #define DEVKIT_MATH_IMPLEMENTATION
 //#define DEVKIT_INTERFACING
 
@@ -211,7 +210,6 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
-#include <optional>
 #else
 #include <stdio.h>
 #include <string.h>
