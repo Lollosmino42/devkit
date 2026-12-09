@@ -1,6 +1,6 @@
 #ifndef _DEVKIT_H // _DEVKIT_H
 #define _DEVKIT_H
-#define DEVKIT_DEV // For development purposes
+// #define DEVKIT_DEV // For development purposes
 
 
 /* 
