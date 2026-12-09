@@ -1,5 +1,29 @@
 # Update Logs
 
+### Patch 2
+
++ New error `DKT_ERROR_PTR_ALIASING` for pointer aliasing/overlap where it should not happen.
++ Patched some function signatures using `const <type> *` and causing UB.
++ Patched `DEVKIT_MATH` functions missing debug checks.
++ Changed some comments, many multi line comments converted to single line.
++ Removed outdated prefix-stripped #define's for `DktMatrix`
++ `DktMatrix` is now indexable like `DktVector` (deleted operator is now available)
++ `dkt_view_at` is now bounds-checked
++ Added `_dkt_view_end` to access the end pointer of a view without triggering an 'out of bounds' error
++ Added a few functions to `DktStack` and `DktList`:
+	`dkt_list_at`, `dkt_list_at_const`, `dkt_list_back`, `dkt_list_back_const`, `dkt_stack_top_const`
++ `dkt_view_iterator` and other '*_iterator' functions are not "hidden" anymore:
+	`_*_iterator` -> `*_iterator`
++ Changed some `DktView` function names to be more appropriate:
+	`dkt_view_copy` -> `dkt_view_replace`
+	`dkt_view_copy_array` -> `dkt_view_replace_ptr`
++ Fixed some `DktMatrix` functions that were completely wrong. 
++ UPDATE_LOGS corrections
+
+### Patch 1
+
++ ???
+
 ## Snapshot 9
 
 + `devkit.h` now detects your C/C++ standard and tells you if it is supported or not
@@ -8,6 +32,7 @@
 + Improved assertions, that come with DEVKIT_DEBUG, with proper error messages
 + More C++ bindings for `DktMatrix` and `DktVector`
 + Removed `DEVKIT_STATIC` because it didn't work and caused issues at compilation
++ Added "container annotations" (macros) to suggest what type the container is storing.
 
 ## Snapshot 8
 
