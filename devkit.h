@@ -8,7 +8,7 @@
  * # DEVKIT #
  * ##########
  *
- * Current version -> Snapshot 9, patch 3
+ * Current version -> Snapshot 9, patch 4
  * Devkit optional flags:
  *
  * DEVKIT_DEBUG to enable additional safety checks (assertions) in functions
