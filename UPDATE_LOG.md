@@ -2,6 +2,7 @@
 
 ### Patch 3
 
++ Added some missing features in `DktStack`
 + Added `dkt_str_reserve` to replace `_dkt_str_realloc`
 + Rewrote `dkt_str_reverse`
 

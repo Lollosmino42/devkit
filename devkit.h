@@ -1,6 +1,6 @@
 #ifndef _DEVKIT_H // _DEVKIT_H
 #define _DEVKIT_H
-// #define DEVKIT_DEV // For development purposes
+#define DEVKIT_DEV // For development purposes
 
 
 /* 
@@ -153,67 +153,129 @@
 
 #define DKT_ERROR_START "\x1B[0;37m[\x1B[1;31mDevkit Error\x1B[0;37m] "
 #define DKT_ERROR_END   "\x1B[0m\n"
-#define DKT_ERROR(fmt, ...) DKT_ERROR_START fmt " (Line %d, File %s)" DKT_ERROR_END, \
-	__VA_ARGS__ __LINE__, __FILE__
+#define DKT_ERROR(fmt, ...) DKT_ERROR_START fmt " (Line %d, File %s)" DKT_ERROR_END
+#define DKT_ERROR_LOCATION __LINE__, __FILE__
 
 #define DKT_ERROR_NULLPTR \
-	DKT_ERROR("Null pointer access"), \
+	DKT_ERROR("Null pointer access"), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_SPAN_INVALID(start, end, length) \
-	DKT_ERROR("Invalid span <start = %u, end = %u> for length <%u> (Line %d, File %s)"), \
-	(start), (end), (length), __LINE__, __FILE__
+	DKT_ERROR("Invalid span <start = %u, end = %u> for length <%u>"), \
+	(start), (end), (length), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_OUT_OF_BOUNDS(idx, bound) \
-	DKT_ERROR("Index <%u> out of bound <%u> (Line %d, File %s)"), \
-	(idx), (bound), __LINE__, __FILE__
+	DKT_ERROR("Index <%u> out of bound <%u>"), \
+	(idx), (bound), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_COLLECTION_EMPTY \
-	DKT_ERROR("Collection can not be empty (Line %d, File %s)"), \
-	__LINE__, __FILE__
+	DKT_ERROR("Collection can not be empty"), \
+	DKT_ERROR_LOCATION
 
 #define DKT_ERROR_COLLECTION_DIFF_TYPES(s1, s2) \
-	DKT_ERROR("Collections can not have different type sizes <%u> and <%u> (Line %d, File %s)"), \
-	(s1), (s2), __LINE__, __FILE__
+	DKT_ERROR("Collections can not have different type sizes <%u> and <%u>"), \
+	(s1), (s2), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_COLLECTION_INVALID_TYPE(typesize) \
-	DKT_ERROR("Collection can not accept type of size <%u> (Line %d, File %s)"), \
-	(typesize), __LINE__, __FILE__
+	DKT_ERROR("Collection can not accept type of size <%u>"), \
+	(typesize), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_RANGE_INVALID(start, end) \
-	DKT_ERROR("Invalid range span <start = %ld, end = %ld> (Line %d, File %s)"), \
-	(start), (end), __LINE__, __FILE__
+	DKT_ERROR("Invalid range span <start = %ld, end = %ld>"), \
+	(start), (end), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_LINSPACE_INVALID(start, end) \
-	DKT_ERROR("Invalid range span <start = %f, end = %f> (Line %d, File %s)"), \
-	(start), (end), __LINE__, __FILE__
+	DKT_ERROR("Invalid range span <start = %f, end = %f>"), \
+	(start), (end), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_LINSPACE_STEPS(steps) \
-	DKT_ERROR("Can not create a uniform range of <steps = %ld> (Line %d, File %s)"), \
-	(steps), __LINE__, __FILE__
-
-#define DKT_ERROR_VEC_DIFF_LENGTH(dim1, dim2) \
-	DKT_ERROR("Vectors <dim1 = %u, dim2 = %u> are not compatible (Line %d, File %s)"), \
-	(dim1), (dim2), __LINE__, __FILE__
-
-#define DKT_ERROR_VEC_DIM_INVALID(dim) \
-	DKT_ERROR("Invalid size <dim = %u> for vector (Line %d, File %s)"), \
-	(dim), __LINE__, __FILE__
-
-#define DKT_ERROR_MAT_DIFF_SIZE(r1, c1, r2, c2) \
-	DKT_ERROR("Matrices <%u x %u, %u x %u> are not compatible (Line %d, File %s)"), \
-	(r1), (c1), (r2), (c2), __LINE__, __FILE__
-
-#define DKT_ERROR_MAT_DIM_INVALID(dim) \
-	DKT_ERROR("Invalid size <dim = %u> for matrix (Line %d, File %s)"), \
-	(dim), __LINE__, __FILE__
+	DKT_ERROR("Can not create a uniform range of <steps = %ld>"), \
+	(steps), DKT_ERROR_LOCATION
 
 #define DKT_ERROR_PTR_OVERLAP(a, b) \
-	DKT_ERROR("Memory of pointers <%s = %p> and <%s = %p> must not overlap (Line %d, File %s)"), \
-	(#a), (a), (#b), (b), __LINE__, __FILE__
+	DKT_ERROR("Memory of pointers <%s = %p> and <%s = %p> must not overlap"), \
+	(#a), (a), (#b), (b), DKT_ERROR_LOCATION
 
-#define DKT_ERROR_STR_INV_CAPACITY(cap) \
-	DKT_ERROR("String capacity <%u> is invalid because string has no allocation (Line %d)"), \
-	(cap), __LINE__, __FILE__
+#define DKT_ERROR_VIEW_INV_LENGTH(length) \
+	DKT_ERROR("Length of view <%u> is invalid because view is empty"), \
+	(length), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_ARR_INITIALIZED \
+	DKT_ERROR("Can not initialize an array that is already initialized"), \
+	DKT_ERROR_LOCATION
+
+#define DKT_ERROR_STACK_INITIALIZED \
+	DKT_ERROR("Can not initialize a stack that is already initialized"), \
+	DKT_ERROR_LOCATION
+
+#define DKT_ERROR_STACK_INV_CAPACITY_NULLPTR(cap) \
+	DKT_ERROR("Stack capacity <%u> is invalid because stack is empty"), \
+	(cap), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_STACK_INV_CAPACITY_LENGTH(cap, length) \
+	DKT_ERROR("Stack capacity is invalid : length %u > capacity %u"), \
+	(cap), (length), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_LIST_INITIALIZED \
+	DKT_ERROR("Can not initialize a list that is already initialized"), \
+	DKT_ERROR_LOCATION
+
+#define DKT_ERROR_STR_INV_CAPACITY_LENGTH(cap, length) \
+	DKT_ERROR("String capacity is invalid: length %u > capacity %u"), \
+	(cap), (length), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_STR_INV_CAPACITY_NULLPTR(cap) \
+	DKT_ERROR("String capacity <%u> is invalid because string has no allocation"), \
+	(cap), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_HEAP_INV_COMPARATOR_NULLPTR \
+	DKT_ERROR("Heap comparator must not be null"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_HEAP_INITIALIZED \
+	DKT_ERROR("Can not initialize a heap that is already initialized"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_SET_INITIALIZED \
+	DKT_ERROR("Cannot initalize a set that has already been initialized"), \
+	DKT_ERROR_LOCATION
+
+#define DKT_ERROR_SET_INV_LENGTH_WHILE_EMPTY \
+	DKT_ERROR("Set has invalid length > 0 while it's empty"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_SET_INV_HASH_NULLPTR \
+	DKT_ERROR("Set has invalid null hash function"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAP_INITIALIZED \
+	DKT_ERROR("Cannot initalize a map that has already been initialized"), \
+	DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAP_INV_KV_PAIR_SIZE(key_t, value_t, pair_t) \
+	DKT_ERROR("Invalid key and value sizes (%u and %u) considering pair size %u"), \
+	(key_t), (value_t), (pair_t), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_VEC_INV_NULLPTR \
+	DKT_ERROR("Vector must not have null pointer to memory"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_VEC_DIFF_LENGTH(dim1, dim2) \
+	DKT_ERROR("Vectors <dim1 = %u, dim2 = %u> are not compatible"), \
+	(dim1), (dim2), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_VEC_DIM_INVALID(dim) \
+	DKT_ERROR("Invalid size <dim = %u> for vector"), \
+	(dim), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAT_DIFF_SIZE(r1, c1, r2, c2) \
+	DKT_ERROR("Matrices <%u x %u, %u x %u> are not compatible"), \
+	(r1), (c1), (r2), (c2), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAT_DIM_INVALID(dim) \
+	DKT_ERROR("Invalid size <dim = %u> for matrix"), \
+	(dim), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAT_INV_NULLPTR \
+	DKT_ERROR("Matrix must not have null pointer to memory"), DKT_ERROR_LOCATION
+
+#define DKT_ERROR_MAT_INV_RCL_MISMATCH(rows, cols, length) \
+	DKT_ERROR("Matrix rows and columns do not match matrix size: %u × %u != %u"), \
+	(rows), (cols), (length), DKT_ERROR_LOCATION
 
 
 
@@ -787,7 +849,8 @@ DktStack _dkt_stack_new (const DktSize typesize, const DktSize capacity);
 DktStack dkt_stack_from_view (const DktViewType *);
 DktStack dkt_stack_copy (DktStackType *);
 
-void   dkt_stack_init (DktStackType *, const DktSize typesize, const DktSize capacity);
+#define dkt_stack_init (stack, type, capacity) _dkt_stack_init((stack), sizeof(type), (capacity))
+void   _dkt_stack_init (DktStackType *, const DktSize typesize, const DktSize capacity);
 void   dkt_stack_push (DktStackType *, const void *__restrict value);
 void   dkt_stack_push_n (DktStackType *, DktSize n, const void *__restrict values);
 void   dkt_stack_concat (DktStackType *, const DktViewType *);
@@ -820,7 +883,8 @@ struct DktStack : DktView {
 	explicit DktStack (const DktView &);
 
 	inline DktStack release()                                             {return dkt_stack_release(this);}
-	inline void init (const DktSize typesize, const DktSize capacity) {dkt_stack_init(this, typesize, capacity);}
+	template <typename T>
+	inline void init (const DktSize capacity) {_dkt_stack_init(this, sizeof(T), capacity);}
    inline DktStack copy ()                                               {return dkt_stack_copy(this);}
 
 	template <typename T>
@@ -841,6 +905,7 @@ struct DktStack : DktView {
 #endif
 
 #ifdef DEVKIT_STRIP_PREFIXES
+#ifndef __cplusplus
 #define stack_empty   dkt_stack_empty
 #define stack_new     dkt_stack_new
 #define stack_init    dkt_stack_init
@@ -852,6 +917,21 @@ struct DktStack : DktView {
 #define stack_free    dkt_stack_free
 #define stack_release dkt_stack_release
 #define stack_view    dkt_stack_view
+
+#else
+#define stack_empty   dkt_stack_empty
+#define stack_new     dkt_stack_new
+#define stack_init    dkt_stack_init
+constexpr auto stack_push    = dkt_stack_push;
+constexpr auto stack_reserve = dkt_stack_reserve;
+constexpr auto stack_pop     = dkt_stack_pop;
+constexpr auto stack_top     = dkt_stack_top;
+constexpr auto stack_trim    = dkt_stack_trim;
+constexpr auto stack_free    = dkt_stack_free;
+constexpr auto stack_release = dkt_stack_release;
+constexpr auto stack_view    = dkt_stack_view;
+
+#endif
 #endif
 
 
@@ -2015,9 +2095,7 @@ void _dkt_view_invariant (const DktViewType *_v) {
 	// typesize != 0
 	DKT_ASSERT(v->typesize, DKT_ERROR_COLLECTION_INVALID_TYPE(v->typesize));
 	// length > 0 => items != nullptr
-	DKT_ASSERT(!v->length || v->items, 
-			DKT_ERROR("Length of view <%u> is invalid because view is empty"),
-			v->length);
+	DKT_ASSERT(!v->length || v->items, DKT_ERROR_VIEW_INV_LENGTH(v->length));
 }
 
 void _dkt_view_check_overlap (const DktViewType *_a, const DktViewType *_b) {
@@ -2216,19 +2294,13 @@ DktIterator dkt_str_iterator (const DktStringViewType *_s) {
 void _dkt_str_invariant (const DktString *s) {
 	_dkt_str_view_invariant(s);
 	if (!s->items) {
-		DKT_ASSERT(!s->capacity, 
-				DKT_ERROR("String capacity <%u> is invalid because string has no allocation"),
-				s->length);
+		DKT_ASSERT(!s->capacity, DKT_ERROR_STR_INV_CAPACITY_NULLPTR(s->length));
 	}
-	DKT_ASSERT(s->length <= s->capacity,
-		DKT_ERROR("String capacity is invalid: length %u > capacity %u"),
-		s->length, s->capacity);
+	DKT_ASSERT(s->length <= s->capacity, DKT_ERROR_STR_INV_CAPACITY_LENGTH(s->length, s->capacity));
 }
 void _dkt_str_view_invariant (const DktStringViewType *_s) {
 	DktStringView *s = (DktStringView*)_s;
-	DKT_ASSERT(!s->length || s->items, 
-			DKT_ERROR("String length <%u> is invalid because string has no allocation"),
-			s->length);
+	DKT_ASSERT(!s->length || s->items, DKT_ERROR_STR_INV_CAPACITY_NULLPTR(s->length));
 }
 
 DktString dkt_str_new (const char *text) {
@@ -2463,13 +2535,10 @@ void _dkt_stack_invariant (const DktStackType *_s) {
 	const DktStack *s = (DktStack*)_s;
 	// (capacity > 0) <=> (items != nullptr)
 	DKT_ASSERT((s->capacity && s->items) || (!s->capacity && !s->items), 
-		DKT_ERROR("Stack capacity <%u> is invalid because stack is empty"),
-		s->capacity);
+		DKT_ERROR_STACK_INV_CAPACITY_NULLPTR(s->capacity));
 	// length <= capacity
 	DKT_ASSERT(s->length <= s->capacity, 
-			DKT_ERROR("Stack capacity is invalid : length %u > capacity %u"),
-			s->length, s->capacity
-		);
+		DKT_ERROR_STACK_INV_CAPACITY_LENGTH(s->length, s->capacity));
 }
 
 DktStack _dkt_stack_new (const DktSize typesize, const DktSize capacity) {
@@ -2506,9 +2575,11 @@ DktStack dkt_stack_copy (DktStackType *_s) {
 	};
 }
 
-void dkt_stack_init (DktStackType *_s, const DktSize typesize, const DktSize capacity) {
+void _dkt_stack_init (DktStackType *_s, const DktSize typesize, const DktSize capacity) {
 	DKT_ASSERT(_s, DKT_ERROR_NULLPTR);
 	DktStack *s = (DktStack*)_s;
+	DKT_ASSERT (!s->items && !s->typesize && !s->length && !s->capacity,
+			DKT_ERROR_STACK_INITIALIZED);
 	s->items = capacity ? (char*) calloc(capacity, typesize) : nullptr;
 	s->typesize = typesize;
 	s->length = 0;
@@ -2689,7 +2760,7 @@ DktList _dkt_list_new(DktSize typesize, DktSize capacity) {
 void _dkt_list_init (DktList *l, const DktSize typesize, const DktSize capacity) {
 	DKT_ASSERT(l, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(!l->items && !l->length && !l->typesize && !l->capacity,
-			DKT_ERROR("Can not initialize a list that is already initialized"));
+			DKT_ERROR_LIST_INITIALIZED);
 
 	l->typesize = typesize;
 	l->capacity = capacity >= DKT_LIST_MIN_CAPACITY ? capacity : DKT_LIST_MIN_CAPACITY;
@@ -2964,7 +3035,7 @@ const void * dkt_arr_at_const (const DktArray *a, const DktSize index) {
 void _dkt_arr_init( DktArray *a, const DktSize typesize, const DktSize length) {
 	DKT_ASSERT(a, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(!a->items && !a->typesize && !a->length,
-			DKT_ERROR("Can not initialize an array that is already initialized"));
+		DKT_ERROR_ARR_INITIALIZED);
 	DKT_ASSERT(typesize, DKT_ERROR_COLLECTION_INVALID_TYPE(typesize));
 	if (length) a->items = (char*) calloc(length, typesize);
 	*(DktSize*)&a->typesize = typesize;
@@ -3133,7 +3204,7 @@ inline DktSize _dkt_heap_cright(DktSize i) {
 
 void _dkt_heap_invariant (const DktHeap *h) {
 	_dkt_list_invariant((DktList*) h);
-	DKT_ASSERT(h->cmp, DKT_ERROR("Heap comparator must not be null"));
+	DKT_ASSERT(h->cmp, DKT_ERROR_HEAP_INV_COMPARATOR_NULLPTR);
 }
 
 DktHeap _dkt_heap_new(const DktSize typesize, DktComparator cmp) {
@@ -3153,7 +3224,7 @@ void _dkt_heap_init(DktHeap *heap, const DktSize typesize, DktComparator cmp) {
 	DKT_ASSERT(cmp, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(heap, DKT_ERROR_NULLPTR);
 	DKT_ASSERT(!heap->items && !heap->length && !heap->typesize && !heap->capacity,
-			DKT_ERROR("Can not initialize a heap that is already initialized"));
+			DKT_ERROR_HEAP_INITIALIZED);
 	heap->typesize = typesize;
 	heap->cmp = cmp;
 	DKT_DEBUG(_dkt_heap_invariant(heap));
@@ -3409,8 +3480,8 @@ DktSet _dkt_set_new (DktSize typesize, DktHash hash) {
 }
 
 void _dkt_set_init (DktSet *set, DktSize typesize, DktHash hash) {
-	DKT_ASSERT(!set->items && !set->nbuckets && !set->typesize,
-			DKT_ERROR("Cannot initalize a set that has already been initialized"));
+	DKT_ASSERT(!set->items && !set->nbuckets && !set->typesize && !set->hash,
+		DKT_ERROR_SET_INITIALIZED);
 	set->typesize = typesize;
 	set->hash = hash ? hash : DKT_DEFAULT_HASH;
 }
@@ -3544,12 +3615,12 @@ DktSet dkt_set_release (DktSet *set) {
 void _dkt_set_invariant (const DktSet *s) {
 	DKT_ASSERT(s->typesize, DKT_ERROR_COLLECTION_INVALID_TYPE(s->typesize));
 	if (!s->nbuckets) {
-		DKT_ASSERT(!s->items, DKT_ERROR("Set has invalid length > 0 while it's empty"));
+		DKT_ASSERT(!s->items, DKT_ERROR_SET_INV_LENGTH_WHILE_EMPTY);
 	}
-	DKT_ASSERT(s->hash, DKT_ERROR("Set has invalid null hash function"));
+	DKT_ASSERT(s->hash, DKT_ERROR_SET_INV_HASH_NULLPTR);
 }
 
-size_t DKT_DEFAULT_HASH(const void *ptr, const size_t size) {
+size_t DKT_DEFAULT_HASH (const void *ptr, const size_t size) {
 	size_t hash = 0;
 	const unsigned char *bytes = (const unsigned char *) ptr;
 	for (size_t i = 0; i < size; --i) {
@@ -3637,8 +3708,7 @@ void _dkt_map_invariant (const DktMap *map) {
 	DKT_ASSERT(map->key_typesize, DKT_ERROR_COLLECTION_INVALID_TYPE(map->key_typesize));
 	DKT_ASSERT(map->value_typesize, DKT_ERROR_COLLECTION_INVALID_TYPE(map->value_typesize));
 	DKT_ASSERT(map->key_typesize + map->value_typesize <= map->typesize,
-			DKT_ERROR("Invalid key and value sizes (%u and %u) considering pair size %u"),
-			map->key_typesize, map->value_typesize, map->typesize);
+			DKT_ERROR_MAP_INV_KV_PAIR_SIZE(map->key_typesize, map->value_typesize, map->typesize));
 }
 
 DktSize _dkt_map_alignment (const DktSize key_t, const DktSize value_t) {
@@ -3684,7 +3754,7 @@ DktMap _dkt_map_new (const DktSize key_t, const DktSize value_t, const DktHash h
 void _dkt_map_init (DktMap *map, const DktSize key_t, const DktSize value_t, DktHash hash) {
 	DKT_ASSERT(!map->key_typesize && !map->value_typesize &&
 			!map->items && !map->nbuckets && !map->typesize,
-			DKT_ERROR("Cannot initalize a map that has already been initialized"));
+			DKT_ERROR_MAP_INITIALIZED);
 	map->hash = hash ? hash : DKT_DEFAULT_HASH;
 	map->key_typesize = key_t;
 	map->value_typesize = value_t;
@@ -4051,16 +4121,14 @@ inline DktVectorIterator dkt_mat_iterator (DktMatrix *m) {
 #endif
 
 void _dkt_vec_invariant (const DktVector v) {
-	DKT_ASSERT (v.items, DKT_ERROR("Vector must not have null pointer to memory"))
+	DKT_ASSERT (v.items, DKT_ERROR_VEC_INV_NULLPTR)
 	DKT_ASSERT (v.length, DKT_ERROR_VEC_DIM_INVALID(v.length))
 }
 void _dkt_mat_invariant (const DktMatrix m) {
-	DKT_ASSERT (m.items, DKT_ERROR("Matrix must not have null pointer to memory"))
+	DKT_ASSERT (m.items, DKT_ERROR_MAT_INV_NULLPTR)
 	DKT_ASSERT (m.length, DKT_ERROR_MAT_DIM_INVALID(m.length))
 	DKT_ASSERT (m.rows * m.columns == m.length, 
-		DKT_ERROR("Matrix rows and columns do not match matrix size: %u × %u != %u"),
-		m.rows, m.columns, m.length
-	)
+		DKT_ERROR_MAT_INV_RCL_MISMATCH(m.rows, m.columns, m.length))
 }
 
 DktVec2 dkt_vec2_new( DktFloat x, DktFloat y) {
