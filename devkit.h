@@ -1,13 +1,14 @@
 #ifndef _DEVKIT_H // _DEVKIT_H
 #define _DEVKIT_H
-#define DEVKIT_DEV // For development purposes
+// #define DEVKIT_DEV // For development purposes
+
 
 /* 
  * ##########
  * # DEVKIT #
  * ##########
  *
- * Current version -> Snapshot 9, patch 2
+ * Current version -> Snapshot 9, patch 3
  * Devkit optional flags:
  *
  * DEVKIT_DEBUG to enable additional safety checks (assertions) in functions
@@ -143,18 +144,20 @@
 #define DKT_ASSERT(expr, ...) 
 #endif
 
-/*
- * ERRORS
- */
 
+/*
+ * ##########
+ * # ERRORS #
+ * ##########
+ */
 
 #define DKT_ERROR_START "\x1B[0;37m[\x1B[1;31mDevkit Error\x1B[0;37m] "
 #define DKT_ERROR_END   "\x1B[0m\n"
-#define DKT_ERROR(fmt) DKT_ERROR_START fmt DKT_ERROR_END
+#define DKT_ERROR(fmt, ...) DKT_ERROR_START fmt " (Line %d, File %s)" DKT_ERROR_END, \
+	__VA_ARGS__ __LINE__, __FILE__
 
 #define DKT_ERROR_NULLPTR \
-	DKT_ERROR("Null pointer access (Line %d, File %s)"), \
-	__LINE__, __FILE__
+	DKT_ERROR("Null pointer access"), \
 
 #define DKT_ERROR_SPAN_INVALID(start, end, length) \
 	DKT_ERROR("Invalid span <start = %u, end = %u> for length <%u> (Line %d, File %s)"), \
@@ -207,6 +210,10 @@
 #define DKT_ERROR_PTR_OVERLAP(a, b) \
 	DKT_ERROR("Memory of pointers <%s = %p> and <%s = %p> must not overlap (Line %d, File %s)"), \
 	(#a), (a), (#b), (b), __LINE__, __FILE__
+
+#define DKT_ERROR_STR_INV_CAPACITY(cap) \
+	DKT_ERROR("String capacity <%u> is invalid because string has no allocation (Line %d)"), \
+	(cap), __LINE__, __FILE__
 
 
 
@@ -509,14 +516,10 @@ void dkt_str_put     (DktString *, const char);
 void dkt_str_append  (DktString *, const DktStringViewType *);
 void dkt_str_cappend	(DktString *, const char *s);
 void dkt_str_reverse (DktStringViewType *);
+void dkt_str_reserve (DktString *, DktSize n);
 void dkt_str_clear   (DktString *);
 
 int dkt_str_cmp (const DktStringViewType *a, const DktStringViewType *b);
-
-#ifdef DEVKIT_STRING_IMPLEMENTATION
-void _dkt_str_realloc (DktString *, const DktSize new_capacity);
-#endif
-
 
 #ifndef DEVKIT_NO_FOREACH
 DktIterator	dkt_str_iterator	(const DktStringViewType *);
@@ -2294,21 +2297,18 @@ const char* dkt_str_at_const (const DktStringViewType *_s, const DktSize index) 
 }
 
 
-void dkt_str_reverse(DktStringViewType *_s) {
+void dkt_str_reverse (DktStringViewType *_s) {
 	DKT_ASSERT(_s, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_str_view_invariant(_s));
 	DktStringView *s = (DktStringView*)_s;
-#if defined(DEVKIT_INTERFACING) || defined(__cplusplus)
-	char *buffer = (char*) alloca((s->length) * sizeof(char));
-#else
-	char buffer[s->length];
-#endif
-	memcpy( buffer, s->items, s->length);
-	for (DktSize idx = 0; idx < s->length; idx++) {
-		s->items[idx] = buffer[s->length - idx - 1];
+
+	DktSize temp = 0;
+	for (DktSize i = 0; i < s->length; ++i) {
+		temp = s->items[i];
+		s->items[i] = s->items[s->length - 1 - i];
+		s->items[s->length - 1 - i] = temp;
 	}
 }
-
 
 const char* dkt_str_cstr(const DktStringViewType *_s) {
 	DKT_ASSERT(_s, DKT_ERROR_NULLPTR);
@@ -2371,14 +2371,7 @@ void dkt_str_put (DktString *sb, const char c) {
 	DKT_ASSERT(sb, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_str_invariant(sb));
 
-	if (sb->length == sb->capacity) {
-		DktSize new_cap = sb->capacity + 1;
-		do {
-			new_cap *= 2;
-		} while (new_cap < sb->length);
-		_dkt_str_realloc( sb, new_cap);
-	}
-
+	dkt_str_reserve (sb, sb->length + 1);
 	sb->items[sb->length++] = c;
 }
 
@@ -2387,8 +2380,12 @@ void dkt_str_append( DktString *sb, const DktStringViewType *_s) {
 	DKT_ASSERT(_s, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_str_invariant(sb));
 	DKT_DEBUG(_dkt_str_view_invariant(_s));
-
-	const DktStringView *s = (DktStringView*)_s;
+	const DktStringView *s = (const DktStringView*)_s;
+	DKT_DEBUG (
+		DktView a = { sb->items, 1, sb->capacity };
+		DktView b = { s->items, 1, s->length };
+		_dkt_view_check_overlap (&a, &b);
+	)
 
 	DktSize new_size = sb->length + s->length;
 
@@ -2397,7 +2394,7 @@ void dkt_str_append( DktString *sb, const DktStringViewType *_s) {
 		do {
 			new_cap *= 2;
 		} while (new_cap < new_size);
-		_dkt_str_realloc( sb, new_cap);
+		dkt_str_reserve( sb, new_cap);
 	}
 
 	strcat(sb->items, s->items);
@@ -2413,22 +2410,19 @@ void dkt_str_cappend( DktString *sb, const char *s) {
 }
 
 
-void _dkt_str_realloc( DktString *sb, const DktSize new_capacity) {
+void dkt_str_reserve (DktString *sb, DktSize n) {
 	DKT_ASSERT(sb, DKT_ERROR_NULLPTR);
 	DKT_DEBUG(_dkt_str_invariant(sb));
-	// Clone data into buffer
-#if defined(DEVKIT_INTERFACING) || defined(__cplusplus)
-	char *buf = (char*) alloca(sb->length);
-#else
-	char buf[sb->length];
-#endif
-	memcpy(buf, sb->items, sb->length);
+	if (sb->capacity >= n) return;
 
-	// Reallocate items buffer and put data back
-	sb->items = (char*) realloc((void*)sb->items, new_capacity);
-
-	memcpy((void*)sb->items, buf, sb->length);
-	sb->capacity = new_capacity;
+	DktSize cap = sb->capacity ? sb->capacity : DKT_LIST_MIN_CAPACITY;
+	while (cap < n) {
+		cap *= 2;
+	}
+	sb->items = sb->items
+		? (char*) realloc (sb->items, sizeof(char)*cap)
+		: (char*) calloc (cap, sizeof(char));
+	sb->capacity = cap;
 }
 
 void dkt_str_free(const DktString *sb) {

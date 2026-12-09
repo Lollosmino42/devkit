@@ -1,5 +1,10 @@
 # Update Logs
 
+### Patch 3
+
++ Added `dkt_str_reserve` to replace `_dkt_str_realloc`
++ Rewrote `dkt_str_reverse`
+
 ### Patch 2
 
 + New error `DKT_ERROR_PTR_ALIASING` for pointer aliasing/overlap where it should not happen.
