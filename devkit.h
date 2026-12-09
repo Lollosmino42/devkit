@@ -464,8 +464,6 @@ struct DktView {
 
 	inline DktView view(DktSize start, DktSize end)             { return dkt_view_of(this, start, end); }
 	inline DktView view_all()                                   { return dkt_view_all(this); }
-	inline DktView view(DktSize start, DktSize end) const       { return dkt_view_of_const(this, start, end); }
-	inline DktView view_all() const                             { return dkt_view_all_const(this); }
 
 	template <typename ItemType>
 	inline const ItemType & at(DktSize i) const                     { return ((ItemType*)this->items) [i]; }
@@ -497,8 +495,6 @@ typedef DktView View;
 constexpr auto view_all        = dkt_view_all;
 constexpr auto view_of         = dkt_view_of;
 constexpr auto view_at         = dkt_view_at;
-constexpr auto view_all_const  = dkt_view_all_const;
-constexpr auto view_of_const   = dkt_view_of_const;
 constexpr auto view_at_const   = dkt_view_at_const;
 constexpr auto view_set_all    = dkt_view_set_all;
 constexpr auto view_contains   = dkt_view_contains;
@@ -511,8 +507,6 @@ constexpr auto view_replace_ptr = dkt_view_replace_ptr;
 #define view_all         dkt_view_all
 #define view_of          dkt_view_of
 #define view_at          dkt_view_at
-#define view_all_const   dkt_view_all_const
-#define view_of_const    dkt_view_of_const
 #define view_at_const    dkt_view_at_const
 #define view_set_all     dkt_view_set_all
 #define view_contains    dkt_view_contains
@@ -773,7 +767,6 @@ struct DktArray : DktView {
 	inline DktArray copy() const                                   { return dkt_arr_copy(this); }
 	inline DktArray concat (const DktView &v) const                { return dkt_arr_concat(this, &v); }
 	inline DktView view()                                         { return dkt_arr_view (this); }
-	inline DktView view() const                                   { return dkt_arr_view_const (this); }
 	inline void free() const                                   { dkt_arr_free(this); }
 };
 #endif
@@ -799,7 +792,6 @@ constexpr auto arr_concat      = dkt_arr_concat;
 constexpr auto arr_free        = dkt_arr_free;
 constexpr auto arr_release     = dkt_arr_release;
 constexpr auto arr_at_const    = dkt_arr_at_const;
-constexpr auto arr_view_const  = dkt_arr_view_const;
 
 #else
 #define arr_init_values	 dkt_arr_init_values
@@ -810,7 +802,6 @@ constexpr auto arr_view_const  = dkt_arr_view_const;
 #define arr_free         dkt_arr_free
 #define arr_release      dkt_arr_release
 #define arr_at_const     dkt_arr_at_const;
-#define arr_view_const   dkt_arr_view_const;
 #endif
 
 #endif
@@ -2657,7 +2648,7 @@ void dkt_stack_pop (DktStackType *_s, void *__restrict dest) {
 	DKT_DEBUG(_dkt_stack_invariant(_s));
 	DktStack *s = (DktStack*)_s;
 	DKT_DEBUG (
-		DktView view_dest = { dest, s->typesize, 1 };
+		DktView view_dest = { (char*) dest, s->typesize, 1 };
 		_dkt_view_check_overlap (_s, &view_dest);
 	)
 

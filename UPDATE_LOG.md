@@ -1,5 +1,9 @@
 # Update Logs
 
+### Patch 4
+
++ Fixed some things in C++ mode
+
 ### Patch 3
 
 + Added some missing features in `DktStack`

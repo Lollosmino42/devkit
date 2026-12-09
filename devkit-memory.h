@@ -2,7 +2,7 @@
 #define _DEVKIT_ARENA_H
 
 
-//#define DEVKIT_DEV
+// #define DEVKIT_DEV
 #ifdef DEVKIT_DEV
 #define DEVKIT_IMPLEMENTATION
 #endif
@@ -80,13 +80,11 @@ struct DktArena {
 	bool noreset;
 
 #ifdef __cplusplus
-	friend DktArena dkt_arena_new( size_t size, bool noreset);
+	DktArena dkt_arena_new( size_t size, bool noreset);
 
-	protected:
 	DktArena (void *_data, size_t _size, size_t _cursor, bool _noreset = false) :
 		data(_data), size(_size), cursor(_cursor), noreset(_noreset) {}
 
-	public:
 	DktArena () = delete;
 	DktArena (size_t size, bool noreset = false) :
 		data(malloc(size)), size(size),
@@ -98,22 +96,13 @@ struct DktArena {
 		std::memset((void*)&a, 0, sizeof(a)); 
 	}
 
-	auto operator = (DktArena &&a) -> DktArena &
-	{ 
-		std::memcpy((void*)this, &a, sizeof(a)); 
-		std::memset((void*)&a, 0, sizeof(a)); 
-		return *this; 
-	}
+	DktArena (const DktArena &) = default;
 
-	~DktArena() { dkt_arena_free(this); }
-
-	DktArena (const DktArena &) = delete;
-	auto operator = (const DktArena &) = delete;
-
-	template <typename type>
-	inline auto alloc () -> type *  { return dkt_arena_alloc(this, sizeof(type)); }
-	inline auto reset ()            { dkt_arena_reset(this); }
-	inline auto dealloc (void *ptr) { dkt_arena_dealloc(this, ptr); }
+	template <typename T>
+	inline auto alloc () -> T *  { return dkt_arena_alloc(this, sizeof(T)); }
+	inline void reset ()            { dkt_arena_reset(this); }
+	inline void dealloc (void *ptr) { dkt_arena_dealloc(this, ptr); }
+	inline void free ()             { dkt_arena_free(this); }
 
 #endif
 };
@@ -150,13 +139,10 @@ struct DktPageAllocator {
 	DktSize page_size;
 
 #ifdef __cplusplus
-	friend DktPageAllocator dkt_page_allocator_new (DktSize page_size);
 
-	protected:
 	DktPageAllocator (_dkt_page *fp, _dkt_page *lp, DktSize cur, DktSize psize) :
 		first_page(fp), last_page(lp), cursor(cur), page_size(psize) {}
 
-	public:
 	DktPageAllocator () = delete;
 	DktPageAllocator (DktSize page_size) :
 		first_page(_dkt_page_new(page_size)), last_page(nullptr),
@@ -172,21 +158,12 @@ struct DktPageAllocator {
 		std::memset((void*)&pa, 0, sizeof(pa));
 	}
 
-	auto operator = (DktPageAllocator &&pa) -> DktPageAllocator &
-	{
-		std::memcpy((void*)this, &pa, sizeof(pa));
-		std::memset((void*)&pa, 0, sizeof(pa));
-		return *this;
-	}
+	DktPageAllocator (const DktPageAllocator &) = default;
 
-	~DktPageAllocator() { dkt_page_allocator_free(this); }
-
-	DktPageAllocator (const DktPageAllocator &) = delete;
-	auto operator = (const DktPageAllocator &) = delete;
-
-	template <typename type>
-	inline auto alloc ()            -> type *  { return dkt_page_alloc(this, sizeof(type)); }
+	template <typename T>
+	inline auto alloc ()            -> T *  { return dkt_page_alloc(this, sizeof(T)); }
 	inline auto page_count () const -> DktSize { return dkt_page_count(this); }
+	inline void free ()                        { dkt_page_allocator_free(this); }
 
 #endif
 };
